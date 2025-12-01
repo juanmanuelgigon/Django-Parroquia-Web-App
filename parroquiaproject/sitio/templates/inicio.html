@@ -1,0 +1,332 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load my_filters %}
+
+{% block title %}Inicio{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'css/styles.css' %}">
+<style>
+  .post-card {
+    border-radius: 12px;
+    box-shadow: 0 2px 5px rgba(0,0,0,.1);
+    margin-bottom: 1rem;
+  }
+  /* Lightbox global */
+  .lightbox {
+    display: none;
+    position: fixed;
+    z-index: 1050;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,.8);
+    justify-content: center;
+    align-items: center;
+  }
+  .lightbox-content {
+    text-align: center;
+  }
+  .lightbox-content img {
+    max-width: 95%;
+    max-height: 85vh;
+    border-radius: 8px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="full-width">
+  
+  <!-- ====================== VERSÍCULO DEL DÍA ====================== -->
+  <div>
+    <iframe id="versiculo-del-dia" src="https://www.bibliatodo.com/es/online/versiculo-del-dia-texto-2" 
+      style="width: 100%; height: 20vh;" frameborder="0" scrolling="no"></iframe>
+    
+    <h3>🎶 Música recomendada</h3>
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;">
+      <!-- Spotify -->
+      <iframe style="border-radius:12px; flex: 1 1 300px;"
+        src="https://open.spotify.com/embed/album/04lC1vZqhNtagn4zFB68Hp?utm_source=generator&theme=0"
+        width="100%" height="152" frameborder="0"
+        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+        loading="lazy">
+      </iframe>
+      <!-- YouTube -->
+      <iframe style="flex: 1 1 300px; height: 152px;"
+        src="https://www.youtube.com/embed/2shdcJPfnf0"
+        width="100%" frameborder="0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowfullscreen>
+      </iframe>
+    </div>
+  </div>
+
+  <!-- ====================== TÍTULO NOTICIAS ====================== -->
+  <h2 class="mt-sm-2 mt-4">
+    Noticias & Anuncios
+    {% if user.is_authenticated %}
+    <button class="btn btn-success mt-2 float-end" title="Nueva Publicacion" data-bs-toggle="modal" data-bs-target="#formNoticia">
+      <i class="bi bi-plus-lg"></i>
+    </button>
+    {% endif %}
+  </h2>
+
+  <!-- ====================== LISTA DE PUBLICACIONES ====================== -->
+  <div class="row row-cols-1 row-cols-md-2 g-4">
+  {% for noticia in noticias %}
+  <div class="col d-flex">
+      <article class="row g-0 border rounded shadow-sm post-card overflow-hidden h-100 w-100">
+
+        <!-- Columna texto -->
+        <div class="col-12 col-md-8 p-4 d-flex flex-column" style="background-color: #E8E3D0;">
+          <h3 class="mb-2">{{ noticia.titulo }}</h3>
+          <p class="mb-2"><strong>Iglesia:</strong> {{ noticia.iglesiaAsociada }}</p>
+
+          <!-- Descripción con altura fija -->
+          <div class="mt-0 mb-2 descripcion">
+            <p class="text-break mb-0" style="text-align: justify;">
+              {{ noticia.descripcion }}
+            </p>
+          </div>
+
+          <!-- Acciones y fecha -->
+          <div class="d-flex align-items-center gap-2 mt-auto flex-wrap">
+            {% if noticia.puede_editar %}
+              <!-- Botón Editar -->
+              <button class="btn btn-warning btn-sm btn-icon text-light"
+                      data-bs-toggle="modal"
+                      data-bs-target="#editarNoticia{{ noticia.id }}"
+                      title="Editar">
+                <i class="bi bi-pencil-square"></i>
+              </button>
+
+              <!-- Botón Eliminar -->
+              <form method="post" class="d-inline eliminar-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="eliminar">
+                <input type="hidden" name="noticia_id" value="{{ noticia.id }}">
+                <button type="button"
+                        class="btn btn-danger btn-sm btn-icon btn-eliminar"
+                        title="Eliminar">
+                  <i class="bi bi-trash3-fill"></i>
+                </button>
+              </form>
+            {% endif %}
+
+            <!-- Estado -->
+            {% if noticia.en_revision_edicion %}
+              <span class="badge bg-warning text-dark">Edición pendiente 
+                <i class="bi bi-stopwatch-fill"></i>
+              </span>
+            {% elif noticia.ultima_edicion_aprobada %}
+              <span class="badge bg-secondary text-light">
+                Editado hace {{ noticia.ultima_edicion_aprobada|timesince_one }}
+                <i class="bi bi-pencil-fill"></i>
+              </span>
+            {% endif %}
+
+            <!-- Fecha -->
+            <small class="text-muted ms-auto">
+              {{ noticia.fecha|date:"d/m/Y H:i" }}
+            </small>
+          </div>
+        </div>
+
+        <!-- Columna imagen -->
+        <div class="col-12 col-md-4 d-flex align-items-stretch">
+          {% if noticia.imagen %}
+            <img src="{{ noticia.imagen.url }}"
+                alt="{{ noticia.titulo }}"
+                class="img-fluid w-100"
+                style="object-fit: cover; cursor: pointer;"
+                onclick="openLightbox('{{ noticia.imagen.url }}')">
+          {% else %}
+            <!-- Placeholder -->
+            <svg aria-label="Placeholder: Thumbnail"
+                class="bd-placeholder-img"
+                width="100%" height="100%"
+                preserveAspectRatio="xMidYMid slice"
+                role="img" xmlns="http://www.w3.org/2000/svg">
+              <title>Sin Imagen</title>
+              <rect width="100%" height="100%" fill="#d4cfbc"></rect>
+              <text x="50%" y="50%" fill="#55595c" dy=".3em" text-anchor="middle">Sin Imagen</text>
+            </svg>
+          {% endif %}
+        </div>
+      </article>
+      <!-- ====================== MODAL EDITAR NOTICIA ====================== -->
+      <div class="modal fade" id="editarNoticia{{ noticia.id }}" tabindex="-1" aria-hidden="true" style="padding-top: 50px;">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+          <div class="modal-content" style="background-color: #E8E3D0;">
+            <form method="post" enctype="multipart/form-data" id="formEditarNoticia{{ noticia.id }}">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="editar">
+              <input type="hidden" name="noticia_id" value="{{ noticia.id }}">
+
+              <div class="modal-header" style="background-color: #d0ccbb;">
+                <h5 class="modal-title">Editar publicación</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+              </div>
+
+              {% if noticia.en_revision_edicion %}
+                <div class="modal-body">
+                  <p class="text-muted">
+                    Ya se ha enviado una solicitud de <strong>edición</strong> que está
+                    <strong>pendiente de aprobación</strong>.  
+                    <br>
+                    Espera a que sea revisada antes de hacer nuevos cambios.
+                  </p>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary w-100" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+              {% else %}
+                <div class="modal-body">
+                  <!-- Título -->
+                  <div class="mb-3">
+                    <label class="form-label">Nuevo título</label>
+                    <input type="text" name="titulo" class="form-control" value="{{ noticia.titulo }}" required>
+                  </div>
+
+                  <!-- Descripción -->
+                  <div class="mb-3">
+                    <label class="form-label">Nueva descripción</label>
+                    <textarea name="descripcion" class="form-control" rows="4" required>{{ noticia.descripcion }}</textarea>
+                  </div>
+
+                  <!-- Imagen -->
+                  <div class="mb-3">
+                    <label class="form-label">Nueva imagen <small class="text-muted">(opcional)</small></label>
+                    <input type="file" name="imagen" class="form-control">
+                    <div class="form-text">Dejá vacío para mantener la imagen actual.</div>
+                  </div>
+
+                  <!-- Iglesia asociada -->
+                  <div class="mb-3">
+                    <label class="form-label">Iglesia asociada</label>
+                    <input type="text" name="iglesiaAsociada" class="form-control" value="{{ noticia.iglesiaAsociada }}">
+                  </div>
+                </div>
+
+                <div class="modal-footer">
+                  <button type="submit" class="btn btn-success w-100">Aplicar cambios</button>
+                  <button type="button" class="btn btn-secondary w-100" data-bs-dismiss="modal">Cancelar</button>
+                </div>
+              {% endif %}
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+      </div>
+      <div class="row">
+        <div class="col-12 d-flex align-items-center justify-content-center" style="min-height:80px;">
+          <p class="text-muted mb-0">No hay publicaciones todavía.</p>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- ====================== LIGHTBOX GLOBAL ====================== -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <div class="lightbox-content">
+    <img id="lightbox-img" src="" alt="Imagen ampliada">
+    <p id="lightbox-title" class="text-white mt-2"></p>
+  </div>
+</div>
+
+
+  <!-- ====================== MODAL NUEVA NOTICIA ====================== -->
+  <div class="modal fade" id="formNoticia" tabindex="-1" aria-labelledby="formNoticiaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content" style="background-color: #E8E3D0;">
+        <div class="modal-header" style="background-color: #d0ccbb;">
+          <h5 class="modal-title" id="formNoticiaLabel">Nueva Publicación</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <form method="post" enctype="multipart/form-data" id="formCrearNoticia">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="crear">
+
+            <!-- Título -->
+            <div class="mb-3">
+              {{ form.titulo.label_tag }}
+              {{ form.titulo|add_class:"form-control" }}
+            </div>
+
+            <!-- Descripción -->
+            <div class="mb-3">
+              {{ form.descripcion.label_tag }}
+              {{ form.descripcion|add_class:"form-control" }}
+            </div>
+
+            <!-- Imagen -->
+            <div class="mb-3">
+              <div class="d-flex align-items-center gap-2">
+                {{ form.imagen.label_tag }}
+                <small class="text-muted mb-0">(opcional)</small>
+              </div>
+              {{ form.imagen|add_class:"form-control" }}
+            </div>
+
+            <!-- Iglesia asociada -->
+            <div class="mb-3">
+              {{ form.iglesiaAsociada.label_tag }}
+              {{ form.iglesiaAsociada|add_class:"form-control" }}
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-success w-100" form="formCrearNoticia">Publicar</button>
+          <button type="button" class="btn btn-secondary w-100" data-bs-dismiss="modal">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+<script>
+function openLightbox(src, title) {
+  document.getElementById("lightbox-img").src = src;
+  document.getElementById("lightbox-title").textContent = title || "";
+  document.getElementById("lightbox").style.display = "flex";
+}
+
+function closeLightbox(event) {
+  if (event.target.id === "lightbox") {
+    document.getElementById("lightbox").style.display = "none";
+    document.getElementById("lightbox-img").src = "";
+  }
+}
+
+document.addEventListener("keydown", function(event) {
+  if (event.key === "Escape") {
+    document.getElementById("lightbox").style.display = "none";
+    document.getElementById("lightbox-img").src = "";
+  }
+});
+
+document.querySelectorAll('.btn-eliminar').forEach(button => {
+    button.addEventListener('click', function(e) {
+        const form = this.closest('form');
+        Swal.fire({
+            title: '¿Estás seguro?',
+            text: "¡No podrás revertir esta acción!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Sí, eliminar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                form.submit(); // Envía el formulario solo si confirma
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

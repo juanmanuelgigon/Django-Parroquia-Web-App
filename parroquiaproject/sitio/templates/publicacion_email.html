@@ -1,0 +1,22 @@
+{% autoescape off %}
+<p>Hola {{ user.username }}</p>
+
+<p>La iglesia <strong>{{ iglesia.nombre }}</strong> a la que estás suscripto ha subido una nueva publicación en <b>Catholic Rafaela</b></p>
+
+<div style="padding-left: 20px; margin: 20px 0;">
+  <a href="{{ inicio_link }}" style="
+    background-color: #007bff;
+    color: white;
+    padding: 10px 20px;
+    text-decoration: none;
+    border-radius: 5px;
+    display: inline-block;
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+  ">
+    Ver publicación
+  </a>
+</div>
+
+<p>Gracias por ser parte de nuestra comunidad 🙏</p>
+{% endautoescape %}

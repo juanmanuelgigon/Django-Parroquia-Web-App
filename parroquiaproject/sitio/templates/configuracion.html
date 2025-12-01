@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load widget_tweaks %}
+{% load static %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'css/styles.css' %}">
+{% endblock %}
+
+{% block title %}Configuración{% endblock %}
+
+{% block content %}
+    <h2 
+        class="mb-3">Configuración de Cuenta
+    </h2>
+<div class="card card-body shadow-sm w-100" style="background-color: #E8E3D0;">
+    <h4>Tus creedenciales de usuario</h4>
+    
+    <!-- Usuario -->
+    <p></p>
+    <p>
+        <strong>Usuario:</strong> <span id="username-display">{{ user.username }}</span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleUsernameForm()">
+            <i class="bi bi-pencil-square"></i>
+        </button>
+    </p>
+
+    <!-- Formulario oculto para cambiar username -->
+    <form method="post" id="username-form" class="mt-2" style="display: none;">
+        {% csrf_token %}
+        <input type="hidden" name="cambiar_username" value="1">
+        <div class="input-group">
+            <input type="text" name="username" value="{{ user.username }}" class="form-control" required>
+            <button type="submit" class="btn btn-success">Guardar ✅</button>
+            <button type="button" class="btn btn-outline-secondary" onclick="toggleUsernameForm()">Cancelar ❌</button>
+        </div>
+        <div class="form-text">El nombre debe ser único, no puede repetirse.</div>
+    <p></p>
+    </form>
+    
+    <!-- Correo -->
+    <p>
+        <strong>Correo electrónico:</strong> {{ user.email }}
+        <!-- Enviar email para cambiar correo -->
+        <a href="{% url 'sitio:configuracion_reset_email' %}" class="btn btn-secondary btn-sm">
+                <i class="bi bi-pencil-square"></i>
+        </a>
+        <div class="form-text">
+            Se te enviará un enlace para cambiar tu correo. (Válido durante 5 minutos)
+        </div>
+    </p>
+    
+    <hr class="my-4">
+    <div class="text-end">
+        <a href="{% url 'sitio:config_delete_send' %}" class="btn btn-danger">
+            <i class="bi bi-trash3-fill"></i> Eliminar cuenta
+        </a>
+    </div>
+</div>
+
+<script>
+function toggleUsernameForm() {
+    const form = document.getElementById("username-form");
+    form.style.display = form.style.display === "none" ? "block" : "none";
+}
+</script>
+{% endblock %}

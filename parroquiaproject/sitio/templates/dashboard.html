@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'css/styles.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="mb-3">
+    Bienvenido, {{ user.username }}👋
+    <br>
+        <!-- Contenedor de botones -->
+        <div class="dashboard-buttons mt-2">
+            <button class="btn btn-secondary btn-icon-dashboard" title="Configuración de cuenta" onclick="window.location.href='/configuracion/'">
+                <i class="bi bi-gear-fill"></i>
+            </button>
+
+            <button class="btn btn-success btn-icon-dashboard" title="Dashboard" onclick="window.location.href='/check_post/'">
+                <i class="bi bi-clipboard2-fill"></i>
+            </button>
+
+            {% if can_authorize %}
+            <a href="{% url 'sitio:autorizacion' %}" class="btn btn-primary btn-icon-dashboard" title="Gestión de permisos">
+                <i class="bi bi-person-fill-lock"></i>
+            </a>
+            {% endif %}
+
+            {% if user.is_superuser %}
+            <form method="post" action="{% url 'sitio:delete_users' %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-icon-dashboard" title="Eliminar no verificados y posts rechazados">
+                    <i class="bi bi-person-dash-fill"></i>
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </h2>
+    <p>Aquí puedes visualizar tu información personal y realizar ajustes en tus credenciales de usuario</p>
+
+    <!-- Mis Iglesias Suscriptas -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">Mis Iglesias Suscriptas</h4>
+        </div>
+        <div class="card-body">
+            {% if iglesias %}
+                <ul class="list-group list-group-flush">
+                    {% for iglesia in iglesias %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ iglesia.nombre }}</strong><br>
+                                <small class="text-muted mb-0">{{ iglesia.direccion }}</small>
+                            </div>
+
+                            <!-- Form para desuscribirse -->
+                            <form method="post" action="{% url 'sitio:desuscribirse_iglesia' iglesia.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger btn-sm">
+                                    Cancelar
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted mb-0">No estás suscripto a ninguna iglesia.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Admin de Iglesias -->
+    {% if admin_iglesias %}
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-secondary text-white">
+            <h4 class="mb-0">Iglesias bajo mi administración</h4>
+        </div>
+        <div class="card-body">
+            <ul class="list-group list-group-flush">
+                {% for iglesia in admin_iglesias %}
+                    <li class="list-group-item">{{ iglesia.nombre }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Permisos de Iglesias -->
+    {% if permisos_iglesias %}
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-warning text-dark">
+            <h4 class="mb-0">Iglesias con acceso de edición</h4>
+        </div>
+        <div class="card-body">
+            <ul class="list-group list-group-flush">
+                {% for iglesia in permisos_iglesias %}
+                    <li class="list-group-item">{{ iglesia.nombre }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Actividades relacionadas -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-success text-white">
+            <h4 class="mb-0">Actividades en mis iglesias suscriptas</h4>
+        </div>
+        <div class="card-body">
+            {% if actividades %}
+                <ul class="list-group list-group-flush">
+                    {% for actividad in actividades %}
+                    <li class="list-group-item">
+                    <strong>{{ actividad.categoria }}</strong> - {{ actividad.fecha_y_hora }}
+                    <br>
+                    <small class="text-muted">{{ actividad.iglesia.nombre }}</small>
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted mb-0">No tienes actividades relacionadas.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

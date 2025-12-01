@@ -1,0 +1,388 @@
+{% extends "base.html" %}
+{% load static %}
+{% load widget_tweaks %}
+
+{% block title %}Actividades{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'css/styles.css' %}">
+{% endblock %}
+
+{% block content %}
+<div>
+  <h2>
+    Actividades Vigentes
+    <button class="btn btn-secondary mt-2 ms-2 float-end" title="Busqueda"
+            data-bs-toggle="modal" data-bs-target="#buscarModal">
+        <i class="bi bi-search"></i>
+    </button>
+  
+    {% if puede_crear_actividad %}
+    <button class="btn btn-success mt-2 float-end" title="Nueva Actividad"
+            data-bs-toggle="modal" data-bs-target="#formActividad">
+        <i class="bi bi-plus-lg"></i>
+    </button>
+    {% endif %}
+  </h2>
+
+  <!-- FILTROS -->
+  <form method="get" class="mb-4 text-center">
+    <select name="dia">
+      <option value="">-- Día --</option>
+      {% for d in dias %}
+        <option value="{{ d }}" {% if filtros.dia == d %}selected{% endif %}>{{ d }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="categoria">
+      <option value="">-- Categoría --</option>
+      {% for c in categorias %}
+        <option value="{{ c }}" {% if filtros.categoria == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="parroquia">
+      <option value="">-- Parroquia --</option>
+      {% for p in parroquias %}
+        <option value="{{ p.nombre }}" {% if filtros.parroquia == p.nombre %}selected{% endif %}>
+          {{ p.nombre }}
+        </option>
+      {% endfor %}
+    </select>
+
+    <select name="vencimiento">
+      <option value="">-- Tipo --</option>
+      <option value="con" {% if filtros.vencimiento == "con" %}selected{% endif %}>Especial</option>
+      <option value="sin" {% if filtros.vencimiento == "sin" %}selected{% endif %}>Permanente</option>
+    </select>
+
+    <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+    {% if filtros.dia or filtros.categoria or filtros.parroquia or filtros.vencimiento %}
+      <a href="." class="btn btn-danger btn-sm">Borrar filtros</a>
+    {% endif %}
+  </form>
+
+    <!-- LISTADO DE ACTIVIDADES EN TARJETAS -->
+    <div class="row mb-2">
+      {% for actividad in actividades %}
+        <div class="col-md-6 mb-4">
+          <!-- Cada actividad ocupa media fila -->
+          <div class="row g-0 border rounded overflow-hidden flex-md-row shadow-sm h-md-250 position-relative" style="background-color: #E8E3D0;">
+            <div class="col p-4 d-flex flex-column position-static">
+              <h3 class="mb-0">{{ actividad.titulo }}</h3>
+              <div class="mb-1 mt-2 text-body-secondary">Día: {{ actividad.dia }}</div>
+              <div class="mb-1 text-body-secondary">Hora: {{ actividad.hora }}</div>
+              <p class="card-text mb-auto text-muted">Descripción: {{ actividad.texto|truncatechars:100 }}</p>
+              <div class="d-flex justify-content-between align-items-center mt-3">
+
+                <!-- Botones izquierda -->
+                <div class="d-flex align-items-center gap-2">
+                  <!-- Botón Editar -->
+                   <!--
+                  <button class="btn btn-warning btn-sm btn-icon text-light"
+                          data-bs-toggle="modal"
+                          data-bs-target="#editarNoticia{{ noticia.id }}"
+                          title="Editar">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                  -->
+
+                  <!-- Botón Eliminar -->
+                   <!--
+                  <form method="post" class="d-inline eliminar-form mb-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="eliminar">
+                    <input type="hidden" name="noticia_id" value="{{ noticia.id }}">
+                    <button type="button"
+                            class="btn btn-danger btn-sm btn-icon btn-eliminar"
+                            title="Eliminar">
+                      <i class="bi bi-trash3-fill"></i>
+                    </button>
+                  </form>
+                  -->
+                </div>
+
+                <!-- Botón Más info (derecha) -->
+                <button class="btn btn-info btn-sm btn-icon-detalles"
+                        data-bs-toggle="modal"
+                        data-bs-target="#detalleModal"
+                        data-titulo="{{ actividad.titulo }}"
+                        data-categoria="{{ actividad.categoria }}"
+                        data-dia="{% if actividad.fecha_inicio %}{{ actividad.fecha_inicio|date:'l'|capfirst }} {{ actividad.fecha_inicio|date:'d' }} de {{ actividad.fecha_inicio|date:'F'|capfirst }}{% else %}{{ actividad.dia|capfirst }}{% endif %}"    
+                        data-hora="{{ actividad.hora }}"
+                        data-iglesia="{{ actividad.iglesia.nombre }}"
+                        data-texto="{{ actividad.texto }}"
+                        data-fecha_inicio="{{ actividad.fecha_inicio|date:'Y-m-d' }}"
+                        data-fechavencimiento="{{ actividad.fechaVencimiento|date:'Y-m-d' }}">
+                  <i class="bi bi-info-circle"> Detalles</i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% empty %}
+        <p class="text-muted text-center">No hay actividades vigentes.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Modal Detalle -->
+<div class="modal fade" id="detalleModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-info text-white">
+        <h5 class="modal-title">Detalle de la Actividad</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p><strong>Título:</strong> <span id="detalleTitulo"></span></p>
+        <p><strong>Categoría:</strong> <span id="detalleCategoria"></span></p>
+        <p><strong>Día:</strong> <span id="detalleDia"></span></p>
+        <p><strong>Hora:</strong> <span id="detalleHora"></span></p>
+        <p><strong>Iglesia:</strong> <span id="detalleIglesia"></span></p>
+        <p><strong>Descripción:</strong> <span id="detalleTexto"></span></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Crear Actividad -->
+<div class="modal fade" id="formActividad" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content" style="background-color: #E8E3D0;">
+      <div class="modal-header" style="background-color: #d0ccbb;">
+        <h5 class="modal-title">Nueva Actividad</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <form method="post" id="formCrearActividad">
+          {% csrf_token %}
+          <p>{{ form.tipo.label_tag }} {{ form.tipo }}</p>
+          <p>{{ form.categoria.label_tag }} {{ form.categoria }}</p>
+          <p>{{ form.iglesia.label_tag }} {{ form.iglesia }}</p>
+          <p>{{ form.titulo.label_tag }} {{ form.titulo }}</p>
+          <p>{{ form.texto.label_tag }} {{ form.texto }}</p>
+
+          <!-- Campos para actividades PERMANENTES (Día + Hora) -->
+          <div id="permanente-fields">
+            <p>{{ form.dia.label_tag }} {{ form.dia }}</p>
+            <p>{{ form.hora.label_tag }} {{ form.hora }}</p>
+          </div>
+
+          <!-- Campos para actividades ESPECIALES (Fecha inicio + Fecha vencimiento) -->
+          <div id="especial-fields" style="display:none;">
+            <p>{{ form.fecha_inicio.label_tag }} {{ form.fecha_inicio }}</p>
+            <p>{{ form.fechaVencimiento.label_tag }} {{ form.fechaVencimiento }}</p>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button type="submit" class="btn btn-success w-100" form="formCrearActividad">Guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Buscar Actividad -->
+<div class="modal fade" id="buscarModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content" style="background-color: #E8E3D0;">
+      <div class="modal-header" style="background-color: #d0ccbb;">
+        <h5 class="modal-title">Buscar Actividades</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="formBuscarActividad">
+          <div class="input-group mb-3">
+            <input type="text" id="buscarInput" class="form-control" placeholder="Buscar por título, descripción, iglesia..." required>
+            <button type="submit" class="btn btn-primary">Buscar</button>
+          </div>
+        </form>
+        <div id="resultadosBusqueda"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function formatearFecha(fechaStr){
+    if(!fechaStr) return "";
+    const meses = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+    const dias = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+
+    // Tomar solo la parte de fecha (YYYY-MM-DD)
+    const fechaSolo = fechaStr.split('T')[0]; // Ignorar hora
+    const partes = fechaSolo.split('-'); // ['2025','10','18']
+    if(partes.length < 3) return fechaStr;
+    const año = parseInt(partes[0],10);
+    const mes = parseInt(partes[1],10) - 1; // JS meses 0-11
+    const dia = parseInt(partes[2],10);
+    
+    const fecha = new Date(año, mes, dia); // fecha local sin restar horas
+    const diaSemana = dias[fecha.getDay()];
+    const nombreMes = meses[fecha.getMonth()];
+    return `${diaSemana} ${dia} de ${nombreMes}`;
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  // helper
+  const $ = id => document.getElementById(id);
+
+  const tipoSelect = $('id_tipo');              // select tipo (valores: 'permanente' o 'especial')
+  const permanenteFields = $('permanente-fields');
+  const especialFields = $('especial-fields');
+  const fechaInicioInput = $('id_fecha_inicio');        // datetime-local
+  const fechaVencInput = $('id_fechaVencimiento');     // datetime-local
+  const diaSelect = $('id_dia');                       // select Día
+  const horaInput = $('id_hora');                      // input time
+
+  // defensive checks
+  function exists(el){ return typeof el !== 'undefined' && el !== null; }
+
+  // Toggle UI según tipo (usa minúsculas y mayúsculas por si el value viene diferente)
+function toggleByTipo(value){
+  if(!exists(permanenteFields) || !exists(especialFields)) return;
+  const v = (value || '').toString().toLowerCase();
+
+  if(v === 'especial'){
+    especialFields.style.display = 'block';
+    permanenteFields.style.display = 'none';
+
+    // Marcar requeridos para tipo especial
+    if (exists(fechaInicioInput)) fechaInicioInput.required = true;
+    if (exists(fechaVencInput)) fechaVencInput.required = true;
+
+    // Quitar requeridos de día y hora
+    if (exists(diaSelect)) diaSelect.required = false;
+    if (exists(horaInput)) horaInput.required = false;
+
+    // Limpiar valores innecesarios
+    if (exists(diaSelect)) diaSelect.value = "";
+    if (exists(horaInput)) horaInput.value = "";
+
+  } else { // permanente
+    especialFields.style.display = 'none';
+    permanenteFields.style.display = 'block';
+
+    // Marcar requeridos para tipo permanente
+    if (exists(diaSelect)) diaSelect.required = true;
+    if (exists(horaInput)) horaInput.required = true;
+
+    // Quitar requeridos de fechas
+    if (exists(fechaInicioInput)) fechaInicioInput.required = false;
+    if (exists(fechaVencInput)) fechaVencInput.required = false;
+
+    // Limpiar valores innecesarios
+    if (exists(fechaInicioInput)) fechaInicioInput.value = "";
+    if (exists(fechaVencInput)) fechaVencInput.value = "";
+  }
+}
+
+  // Inicializar y escuchar cambios en tipo
+  if(exists(tipoSelect)){
+    toggleByTipo(tipoSelect.value);
+    tipoSelect.addEventListener('change', function(){ toggleByTipo(this.value); });
+  }
+
+  // Si el modal se abre, recalcular (por si el formulario se reseteó)
+  const formModal = $('formActividad');
+  if(exists(formModal)){
+    // show.bs.modal se dispara por bootstrap cuando se muestra el modal
+    formModal.addEventListener('show.bs.modal', function () {
+      toggleByTipo(tipoSelect ? tipoSelect.value : null);
+    });
+    // al ocultar, opcionalmente resetear el form para limpiar errores/valores previos
+    formModal.addEventListener('hidden.bs.modal', function () {
+      const f = $('formCrearActividad');
+      if(f) f.reset();
+      toggleByTipo(tipoSelect ? tipoSelect.value : null);
+    });
+  }
+
+  // Autocompletar día y hora desde fecha_inicio (datetime-local)
+  if(exists(fechaInicioInput)){
+    fechaInicioInput.addEventListener('input', function () {
+      const v = this.value; // 'YYYY-MM-DDTHH:MM'
+      if(!v) return;
+      const d = new Date(v);
+      if(isNaN(d)) return;
+      const dias = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+      if(diaSelect) diaSelect.value = dias[d.getDay()];
+      if(horaInput){
+        const hh = String(d.getHours()).padStart(2,'0');
+        const mm = String(d.getMinutes()).padStart(2,'0');
+        horaInput.value = hh + ':' + mm;
+      }
+    });
+  }
+
+  /* ---------- Parte de búsqueda AJAX (idéntica a la tuya, pero puesta aquí sin duplicados) ---------- */
+  const formBuscar = $('formBuscarActividad');
+  const inputBuscar = $('buscarInput');
+  const resultadosDiv = $('resultadosBusqueda');
+  if (formBuscar && inputBuscar && resultadosDiv) {
+    formBuscar.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const query = inputBuscar.value.trim();
+      if (!query) return;
+      resultadosDiv.innerHTML = "<p>Buscando...</p>";
+      fetch(`/actividad/ajax/search/?q=${encodeURIComponent(query)}`)
+        .then(res => res.json())
+        .then(data => {
+          if (!data.resultados || data.resultados.length === 0) {
+            resultadosDiv.innerHTML = "<p class='text-muted text-center mb-0'>No se encontraron actividades.</p>";
+            return;
+          }
+          let html = '<div class="row">';
+          data.resultados.forEach((a, i) => {
+            html += `
+              <div class="col-md-6 mb-3">
+                <div class="card shadow-sm p-3" style="background-color: #E8E3D0;">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">${a.titulo}</h5>
+                    <button class="btn btn-info btn-sm"
+                            data-bs-toggle="modal"
+                            data-bs-target="#detalleModal"
+                            data-titulo="${a.titulo}"
+                            data-categoria="${a.categoria || ''}"
+                            data-dia="${formatearFecha(a.fecha_inicio) || a.dia || ''}"
+                            data-hora="${a.hora || ''}"
+                            data-texto="${a.texto || ''}"
+                            data-iglesia="${a.iglesia || ''}"
+                            data-fecha_inicio="${a.fecha_inicio || ''}"
+                            data-fechavencimiento="${a.fechaVencimiento || ''}">
+                      ℹ️ Más información
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          });
+          html += '</div>';
+          resultadosDiv.innerHTML = html;
+        })
+        .catch(err => {
+          resultadosDiv.innerHTML = "<p class='text-danger text-center'>Error al buscar.</p>";
+          console.error(err);
+        });
+    });
+  }
+  /* ---------- fin búsqueda AJAX ---------- */
+  const detalleModal = document.getElementById('detalleModal');
+  if(detalleModal){
+    detalleModal.addEventListener('show.bs.modal', function (event) {
+      const button = event.relatedTarget;
+      $('detalleTitulo').textContent = button.getAttribute('data-titulo') || '';
+      $('detalleCategoria').textContent = button.getAttribute('data-categoria') || '';
+      $('detalleDia').textContent = button.getAttribute('data-dia') || formatearFecha(button.getAttribute('data-fecha_inicio')) || '';
+      $('detalleHora').textContent = button.getAttribute('data-hora') || '';
+      $('detalleIglesia').textContent = button.getAttribute('data-iglesia') || '';
+      $('detalleTexto').textContent = button.getAttribute('data-texto') || '';
+    });
+  }
+});
+</script>
+{% endblock %}

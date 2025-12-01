@@ -1,0 +1,9 @@
+{% autoescape off %}
+<p>Hola {{ user.username }}</p>
+<p>
+  Tu publicación 
+  "<strong>{{ noticia.titulo }}</strong>" 
+  ha sido <strong><span style="color: red;">RECHAZADA</span></strong>.
+</p>
+<p><strong>Motivo:</strong> {{ motivo }}</p>
+{% endautoescape %}
